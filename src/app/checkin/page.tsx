@@ -6,7 +6,6 @@ import { getTodayAttendanceForEmployee } from "@/services/attendance.service";
 
 export default async function CheckInPage() {
   const user = await getCurrentUser();
-  console.log("came ah");
 
   if (!user) {
     redirect("/login?next=/checkin");
