@@ -1,4 +1,12 @@
 import type { AttendanceStatus } from "@/types/employee";
+import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+const APP_TIMEZONE = "Asia/Colombo";
 
 export function getAttendanceStatus({
   checkedInAt,
@@ -6,9 +14,11 @@ export function getAttendanceStatus({
 }: {
   checkedInAt: Date;
   shiftStartTime: string;
-}): AttendanceStatus {
-  const checkedInMinutes =
-    checkedInAt.getHours() * 60 + checkedInAt.getMinutes();
+}) {
+  const checkIn = dayjs(checkedInAt).tz(APP_TIMEZONE);
+
+  const checkedInMinutes = checkIn.hour() * 60 + checkIn.minute();
+
   const shiftStartMinutes = getShiftStartMinutes(shiftStartTime);
 
   return checkedInMinutes <= shiftStartMinutes ? "ON_TIME" : "LATE";
