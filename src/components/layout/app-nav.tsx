@@ -36,11 +36,11 @@ export function AppNav() {
     }
 
     if (item.href === "/dashboard") {
-      return user?.role === "admin";
+      return isAuthenticated && user?.role === "admin";
     }
 
     if (item.href === "/checkin") {
-      return user?.role !== "admin";
+      return isAuthenticated && user?.role !== "admin";
     }
 
     return true;

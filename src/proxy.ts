@@ -6,6 +6,7 @@ import { verifyAuthTokenEdge } from "@/lib/edge-auth";
 const protectedRoutes = ["/checkin", "/dashboard"];
 const adminRoutes = ["/dashboard"];
 const employeeRoutes = ["/checkin"];
+const guestRoutes = ["/login"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -13,7 +14,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith(route),
   );
 
-  if (!isProtectedRoute) {
+  const isGuestRoute = guestRoutes.some((route) => pathname.startsWith(route));
+
+  if (!isProtectedRoute && !isGuestRoute) {
     return NextResponse.next();
   }
 
@@ -25,6 +28,14 @@ export async function proxy(request: NextRequest) {
     loginUrl.searchParams.set("next", pathname);
 
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (isGuestRoute) {
+    if (payload.role === "admin") {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+
+    return NextResponse.redirect(new URL("/checkin", request.url));
   }
 
   const isAdminRoute = adminRoutes.some((route) => pathname.startsWith(route));
@@ -44,5 +55,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/checkin/:path*", "/dashboard/:path*"],
+  matcher: ["/login", "/checkin/:path*", "/dashboard/:path*"],
 };
