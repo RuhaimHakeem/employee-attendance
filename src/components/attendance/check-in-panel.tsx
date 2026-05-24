@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, MapPin, ShieldAlert } from "lucide-react";
 
 import type { AttendanceSummary } from "@/services/attendance.service";
@@ -40,13 +40,7 @@ export function CheckInPanel({
 
   const didRun = useRef(false);
 
-  useEffect(() => {
-    if (didRun.current || status.type === "success") return;
-    didRun.current = true;
-    startCheckIn();
-  }, []);
-
-  async function getPosition(): Promise<GeoPoint> {
+  const getPosition = useCallback(async (): Promise<GeoPoint> => {
     return new Promise((resolve, reject) => {
       if (!("geolocation" in navigator)) {
         reject(new Error("Location is not supported on this device."));
@@ -78,9 +72,9 @@ export function CheckInPanel({
         );
       }, 30000);
     });
-  }
+  }, []);
 
-  async function startCheckIn() {
+  const startCheckIn = useCallback(async () => {
     setStatus({ type: "locating" });
 
     // Check if already denied before asking
@@ -97,13 +91,13 @@ export function CheckInPanel({
     let coordinates: GeoPoint;
     try {
       coordinates = await getPosition();
-    } catch (err: any) {
-      if (err?.denied) {
+    } catch (err) {
+      if (isDeniedLocationError(err)) {
         setStatus({ type: "denied" });
       } else {
         setStatus({
           type: "error",
-          message: err?.message ?? "Location error.",
+          message: err instanceof Error ? err.message : "Location error.",
         });
       }
       return;
@@ -135,7 +129,13 @@ export function CheckInPanel({
     } catch {
       setStatus({ type: "error", message: "Network error. Please try again." });
     }
-  }
+  }, [getPosition]);
+
+  useEffect(() => {
+    if (didRun.current || status.type === "success") return;
+    didRun.current = true;
+    startCheckIn();
+  }, [startCheckIn, status.type]);
 
   const isIOS =
     typeof navigator !== "undefined" &&
@@ -222,7 +222,7 @@ export function CheckInPanel({
               }}
               className="mt-4 w-full rounded-xl border border-amber-300 bg-amber-100 py-2.5 text-sm font-medium text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-900/60"
             >
-              I've allowed it — try again
+              I&apos;ve allowed it — try again
             </button>
           </div>
         )}
@@ -254,5 +254,13 @@ export function CheckInPanel({
         )}
       </div>
     </section>
+  );
+}
+
+function isDeniedLocationError(error: unknown) {
+  return (
+    error instanceof Error &&
+    "denied" in error &&
+    (error as { denied?: unknown }).denied === true
   );
 }
